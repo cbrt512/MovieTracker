@@ -122,12 +122,34 @@ Every user can write one review for a title, with a rating from 1 to 10. Everybo
 
 - **Top rated** (`/api/media/top-rated`): the score goes from 0 to 100. Reviews count 60% and critics 40%; if only one of the two exists, it counts alone.
 - **Statistics** (`/api/users/me/stats`): titles by status, minutes of completed movies, average rating and favourite genres.
-- **Recommendations** (`/api/users/me/recommendations`): titles with the genres that the user rated 7 or more, without those he already has in a list or has reviewed.
+- **Recommendations** (`/api/users/me/recommendations`): titles with the genres that the user rated 7 or more, without those that are already in the user's lists or reviews.
 - **Upcoming episodes** (`/api/users/me/upcoming-episodes`): the next episodes of the series in the user's lists.
 
 ### GraphQL
 
 `POST /graphql` (with a token) gives a title, its newest reviews and the user's lists in one call, and only the fields the client asks for. It can also add a review. The schema is `src/main/resources/graphql/schema.graphqls`. A query can cost at most 200 points: each `mediaList` costs 40 and every other field 1, so one query can have at most four lists. REST stays the main API.
+
+## How it is built
+
+A request goes through these layers: the security filter checks the token, a **controller** receives the request and validates the body, a **service** holds the rules, and a **repository** talks to PostgreSQL. The answers are DTOs, never entities.
+
+| Package | Content |
+|---|---|
+| `controllers`, `dto` | REST and GraphQL endpoints, and the form of requests and answers |
+| `services` | Business rules and transactions |
+| `repositories`, `entities` | Queries (method names, JPQL, native SQL) and the data model |
+| `integrations` | Clients for TMDB, OMDb and TVmaze |
+| `security`, `config` | JWT, password hashing, access rules, CORS |
+| `exceptions` | Our own exceptions, and the handlers that turn errors into clear answers |
+
+The database has 13 tables:
+
+- **Users**: `users`, `user_profile_images`
+- **Catalogue**: `media`, `movies`, `series`, `seasons`, `genres`, `media_genres`, `external_ratings`
+- **Watchlists**: `watchlists`, `watchlist_items`
+- **Reviews**: `reviews`, `review_reports`
+
+`Movie` and `Series` inherit from `Media`, with one table for each class (`JOINED`): lists and reviews work with any title, while only a movie has a duration and only a series has seasons.
 
 ## Postman
 
@@ -135,7 +157,7 @@ The collection has a request for every endpoint, with a description, sample valu
 
 1. In the Postman desktop app choose Import and pick `postman/movie-tracker.postman_collection.json`.
 2. Open the collection, then its variables. Put the `ADMIN_PASSWORD` from your `.env` in `adminPassword` and save. If you changed `ADMIN_EMAIL`, change `adminEmail` too. Do not export or share the collection with the password in it.
-3. Set the folder `postman/` of this project as working directory (Settings, General), so that the app finds the sample files. Or pick the file again in each image request.
+3. Set the folder `postman/` of this project as working directory (gear icon, App settings, Working directory), so that the app finds the sample files. Or pick the file again in each image request.
 4. Run the whole collection, or the requests one by one from top to bottom: folder 01 logs in and saves the tokens, and later folders use the ids that earlier ones saved. Folder 12 deletes the sample titles, so the collection can run again.
 
 Folder 05 (import) shows the third-party APIs live only with the [API keys](#api-keys-optional). Without them it accepts 503, so a green run does not show the import. Its saved examples show real answers.
