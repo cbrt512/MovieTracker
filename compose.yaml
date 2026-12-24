@@ -1,0 +1,25 @@
+# PostgreSQL for local development. Values come from .env (see .env.example).
+name: movie-tracker
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-movietracker}
+      POSTGRES_USER: ${DB_USER:-movietracker}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      # Reachable only from this computer
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # Since PostgreSQL 18 the volume goes here, not in .../data
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h: the first start runs a temporary server that answers only on the Unix socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

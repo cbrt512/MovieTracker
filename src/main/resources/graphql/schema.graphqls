@@ -1,0 +1,93 @@
+# Dates are strings in ISO format: 2010-07-16
+
+type Query {
+    media(id: ID!): Media
+    "Sorted by title. At most 50 titles on a page."
+    mediaList(type: MediaType, title: String, page: Int! = 0, size: Int! = 10): [Media!]!
+    "The lists of the logged-in user, private ones too."
+    myWatchlists: [Watchlist!]!
+}
+
+type Mutation {
+    addReview(mediaId: ID!, input: ReviewInput!): Review!
+}
+
+interface Media {
+    id: ID!
+    title: String!
+    releaseDate: String
+    genres: [Genre!]!
+    communityRating: CommunityRating!
+    "The 10 newest published reviews."
+    reviews: [Review!]!
+}
+
+type Movie implements Media {
+    id: ID!
+    title: String!
+    releaseDate: String
+    genres: [Genre!]!
+    communityRating: CommunityRating!
+    "The 10 newest published reviews."
+    reviews: [Review!]!
+    runtimeMinutes: Int
+}
+
+type Series implements Media {
+    id: ID!
+    title: String!
+    releaseDate: String
+    genres: [Genre!]!
+    communityRating: CommunityRating!
+    "The 10 newest published reviews."
+    reviews: [Review!]!
+    airingStatus: AiringStatus!
+    seasons: [Season!]!
+}
+
+type Genre {
+    id: ID!
+    name: String!
+}
+
+"The average is null if nobody has reviewed the title."
+type CommunityRating {
+    average: Float
+    count: Int!
+}
+
+type Season {
+    seasonNumber: Int!
+    name: String
+    episodeCount: Int!
+    airDate: String
+}
+
+"No field leads back to the title, so a query cannot nest without end."
+type Review {
+    id: ID!
+    authorName: String!
+    rating: Int!
+    title: String
+    body: String
+    createdAt: String!
+}
+
+type Watchlist {
+    id: ID!
+    name: String!
+    description: String
+    isPublic: Boolean!
+    itemCount: Int!
+}
+
+input ReviewInput {
+    "From 1 to 10."
+    rating: Int!
+    title: String
+    body: String
+}
+
+enum MediaType { MOVIE SERIES }
+
+enum AiringStatus { IN_DEVELOPMENT RUNNING ENDED CANCELED UNKNOWN }
